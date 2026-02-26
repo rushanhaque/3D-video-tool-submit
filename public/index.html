@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 3D Video Genie | Zack D. Style</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Outfit:wght@300;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="glass-container">
+        <header>
+            <h1>🎬 3D Video Genie</h1>
+            <p class="subtitle">Automated Zack D. Films style shorts. Zero API keys. Pure AI Magic.</p>
+        </header>
+
+        <main>
+            <div class="action-card">
+                <button id="generate-btn" class="primary-btn">
+                    <span class="btn-text">🚀 Generate New Video</span>
+                    <div class="loader-dots" id="main-loader">
+                        <span></span><span></span><span></span>
+                    </div>
+                </button>
+            </div>
+
+            <div id="status-card" class="status-card hidden">
+                <div class="status-header">
+                    <h3>Generation Status</h3>
+                    <div class="pulse-icon"></div>
+                </div>
+                <div id="progress-log" class="progress-log">
+                    <!-- Progress logs will appear here -->
+                </div>
+            </div>
+
+            <div id="result-card" class="result-card hidden">
+                <h3>✨ Video Ready!</h3>
+                <div class="video-preview">
+                    <video id="final-video" controls loop poster="https://picsum.photos/1080/1920?grayscale&blur=2">
+                        <source src="" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+                <div class="result-actions">
+                    <a href="/api/download" class="secondary-btn">⬇️ Download MP4</a>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Powered by Ollama + Pollinations + Edge TTS + FFmpeg</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

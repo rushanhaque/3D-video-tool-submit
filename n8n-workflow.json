@@ -1,0 +1,255 @@
+{
+    "name": "3D Video Creation Pipeline — Zack D. Films Style",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "trigger-1",
+            "name": "Manual Trigger",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                220,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "// ═══ STAGE 1: Generate Video Ideas ═══\nconst ideas_prompt = {\n  model: 'llama-3.3-70b-versatile',\n  temperature: 0.8,\n  max_tokens: 2048,\n  response_format: { type: 'json_object' },\n  messages: [\n    {\n      role: 'system',\n      content: 'You are a viral short-form video content strategist specializing in 3D animated educational content like Zack D. Films. Your videos are curiosity-driven, use dramatic 3D CGI visuals, and explore fascinating \"Did you know?\" topics.'\n    },\n    {\n      role: 'user',\n      content: 'Generate 5 viral short video ideas. For each, provide title, hook, and concept. Then select the BEST one with the most viral potential. Respond in JSON format with \"ideas\" array and \"selected\" object containing title, hook, concept.'\n    }\n  ]\n};\nreturn [{ json: { prompt: ideas_prompt } }];"
+            },
+            "id": "code-ideas",
+            "name": "Prepare Idea Prompt",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                440,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ JSON.stringify($json.prompt) }}"
+            },
+            "id": "http-ideas",
+            "name": "Generate Ideas (Groq)",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                660,
+                300
+            ],
+            "credentials": {
+                "httpHeaderAuth": {
+                    "id": "groq-api",
+                    "name": "Groq API Key"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "jsCode": "// ═══ Parse idea and prepare script prompt ═══\nconst response = JSON.parse($json.choices[0].message.content);\nconst idea = response.selected;\n\nconst script_prompt = {\n  model: 'llama-3.3-70b-versatile',\n  temperature: 0.7,\n  max_tokens: 2048,\n  response_format: { type: 'json_object' },\n  messages: [\n    {\n      role: 'system',\n      content: 'You are an expert scriptwriter for 3D animated short-form videos like Zack D. Films. Your scripts are punchy, dramatic, and educational. Each scene is 3-5 seconds.'\n    },\n    {\n      role: 'user',\n      content: `Write a 6-scene script for this video idea:\\nTitle: ${idea.title}\\nHook: ${idea.hook}\\nConcept: ${idea.concept}\\n\\nRespond in JSON with title and scenes array (sceneNumber, narration, visualDescription, duration).`\n    }\n  ]\n};\n\nreturn [{ json: { idea, prompt: script_prompt } }];"
+            },
+            "id": "code-script",
+            "name": "Prepare Script Prompt",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                880,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ JSON.stringify($json.prompt) }}"
+            },
+            "id": "http-script",
+            "name": "Generate Script (Groq)",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                1100,
+                300
+            ],
+            "credentials": {
+                "httpHeaderAuth": {
+                    "id": "groq-api",
+                    "name": "Groq API Key"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "jsCode": "// ═══ Parse script and generate image prompts ═══\nconst script = JSON.parse($json.choices[0].message.content);\nconst stylePrefix = '3D CGI render, Unreal Engine 5 quality, cinematic volumetric lighting, dramatic camera angle, hyper-detailed, photorealistic 3D animation, dark moody atmosphere, shallow depth of field, octane render,';\nconst styleSuffix = ', 8k resolution, vertical composition 9:16 aspect ratio, dark cinematic color grading, ray tracing';\n\n// Create one output item per scene for parallel image generation\nconst items = script.scenes.map(scene => ({\n  json: {\n    script,\n    sceneNumber: scene.sceneNumber,\n    narration: scene.narration,\n    imagePrompt: `${stylePrefix} ${scene.visualDescription} ${styleSuffix}`,\n    imageUrl: `https://image.pollinations.ai/prompt/${encodeURIComponent(stylePrefix + ' ' + scene.visualDescription + styleSuffix)}?width=1080&height=1920&model=flux&nologo=true&seed=${Date.now() + scene.sceneNumber}`\n  }\n}));\n\nreturn items;"
+            },
+            "id": "code-prompts",
+            "name": "Generate Image URLs",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1320,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "method": "GET",
+                "url": "={{ $json.imageUrl }}",
+                "options": {
+                    "response": {
+                        "response": {
+                            "responseFormat": "file"
+                        }
+                    },
+                    "timeout": 120000
+                }
+            },
+            "id": "http-images",
+            "name": "Download Images (Pollinations)",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                1540,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "// ═══ Collect all scene data for video assembly ═══\n// This node aggregates all scenes back together\nconst items = $input.all();\nconst scenes = items.map((item, i) => ({\n  sceneNumber: i + 1,\n  narration: item.json.narration || `Scene ${i + 1}`,\n  imageData: item.binary?.data,\n}));\n\n// In a full n8n deployment, this would:\n// 1. Save images to disk\n// 2. Run edge-tts for narration\n// 3. Use FFmpeg Execute node for video assembly\n// The Node.js pipeline (src/pipeline.js) handles this natively.\n\nreturn [{\n  json: {\n    status: 'Images generated successfully',\n    totalScenes: scenes.length,\n    nextSteps: [\n      'Save images to output/images/',\n      'Run edge-tts for narration audio',\n      'Assemble video with FFmpeg'\n    ],\n    note: 'For full video assembly, use the Node.js pipeline: npm start'\n  }\n}];"
+            },
+            "id": "code-assemble",
+            "name": "Prepare Assembly",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1760,
+                300
+            ]
+        }
+    ],
+    "connections": {
+        "Manual Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Prepare Idea Prompt",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Prepare Idea Prompt": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Ideas (Groq)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Ideas (Groq)": {
+            "main": [
+                [
+                    {
+                        "node": "Prepare Script Prompt",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Prepare Script Prompt": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Script (Groq)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Script (Groq)": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Image URLs",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Image URLs": {
+            "main": [
+                [
+                    {
+                        "node": "Download Images (Pollinations)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Download Images (Pollinations)": {
+            "main": [
+                [
+                    {
+                        "node": "Prepare Assembly",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1"
+    },
+    "meta": {
+        "instanceId": "3d-video-pipeline-v1",
+        "templateCredsSetupCompleted": false
+    },
+    "tags": [
+        {
+            "name": "video-generation"
+        },
+        {
+            "name": "3d-animation"
+        },
+        {
+            "name": "ai-pipeline"
+        }
+    ]
+}

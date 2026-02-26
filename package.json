@@ -1,0 +1,23 @@
+{
+  "name": "3d-video-pipeline",
+  "version": "1.0.0",
+  "description": "Fully automated 3D-style video creation pipeline — Zack D. Films inspired. Zero API keys needed!",
+  "main": "src/pipeline.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/pipeline.js",
+    "generate": "node src/pipeline.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.0",
+    "express": "^4.19.0"
+  },
+  "keywords": [
+    "video",
+    "ai",
+    "3d",
+    "automation",
+    "pipeline"
+  ],
+  "license": "MIT"
+}
